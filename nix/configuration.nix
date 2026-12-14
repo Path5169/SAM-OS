@@ -28,11 +28,8 @@
     wireplumber.enable = true;
   };
 
-  # Desktop portals & accessibility
-  xdg.portal = {
-    enable = true;
-    extraPortals = [ pkgs.xdg-desktop-portal-kde ];
-  };
+  # Desktop portals & accessibility (Plasma 6 automatically configures xdg-desktop-portal-kde)
+  xdg.portal.enable = true;
   services.gnome.at-spi2-core.enable = true;
 
   # Flatpak support for third-party GUI applications
