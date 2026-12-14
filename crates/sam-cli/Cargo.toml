@@ -1,0 +1,17 @@
+[package]
+name = "sam-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "samctl"
+path = "src/main.rs"
+
+[dependencies]
+sam-ipc = { path = "../sam-ipc" }
+sam-policyd = { path = "../sam-policyd" }
+sam-eventd = { path = "../sam-eventd" }
+sam-authorityd = { path = "../sam-authorityd" }
+sam-verifyd = { path = "../sam-verifyd" }
+serde_json.workspace = true

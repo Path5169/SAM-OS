@@ -1,0 +1,11 @@
+[package]
+name = "sam-eventd"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+sam-ipc = { path = "../sam-ipc" }
+serde.workspace = true
+serde_json.workspace = true
+uuid.workspace = true
