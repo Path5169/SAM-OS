@@ -6,6 +6,8 @@ members = [
     "crates/sam-eventd",
     "crates/sam-authorityd",
     "crates/sam-verifyd",
+    "crates/sam-appd",
+    "crates/sam-agentd",
     "crates/sam-cli",
 ]
 
@@ -22,3 +24,4 @@ hmac = "0.12"
 hex = "0.4"
 thiserror = "2.0"
 uuid = { version = "1.11", features = ["v4"] }
+tokio = { version = "1.43", features = ["full"] }

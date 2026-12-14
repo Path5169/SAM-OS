@@ -12,3 +12,4 @@ hmac.workspace = true
 hex.workspace = true
 thiserror.workspace = true
 uuid.workspace = true
+tokio.workspace = true

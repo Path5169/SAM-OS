@@ -1,0 +1,15 @@
+[package]
+name = "sam-agentd"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+sam-ipc = { path = "../sam-ipc" }
+sam-policyd = { path = "../sam-policyd" }
+sam-authorityd = { path = "../sam-authorityd" }
+sam-eventd = { path = "../sam-eventd" }
+sam-verifyd = { path = "../sam-verifyd" }
+serde.workspace = true
+serde_json.workspace = true
+tokio.workspace = true

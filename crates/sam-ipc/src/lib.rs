@@ -3,6 +3,8 @@ use serde::{Deserialize, Serialize};
 use sha2::Sha256;
 use std::time::{SystemTime, UNIX_EPOCH};
 use thiserror::Error;
+use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
+use tokio::net::TcpStream;
 
 type HmacSha256 = Hmac<Sha256>;
 
@@ -172,6 +174,93 @@ pub struct EventRecord {
     pub epistemic_class: EpistemicClass,
     pub correlation_id: Option<String>,
     pub payload: serde_json::Value,
+}
+
+/// Wire protocol messages for cross-process Policy daemon IPC.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(tag = "cmd", rename_all = "snake_case")]
+pub enum PolicyRpcRequest {
+    IssueToken {
+        subject: String,
+        task_id: String,
+        action: String,
+        resource_prefix: Option<String>,
+        max_uses: u32,
+        ttl_secs: u64,
+        approved: bool,
+        operation: Operation,
+    },
+    AuthorizeAndConsume {
+        token: CapabilityToken,
+        operation: Operation,
+    },
+    RevokeTree {
+        token_id: String,
+    },
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(tag = "status", rename_all = "snake_case")]
+pub enum PolicyRpcResponse {
+    Token { token: CapabilityToken },
+    Ok,
+    Err { error: SamError },
+}
+
+/// Wire protocol messages for cross-process Event daemon IPC.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(tag = "cmd", rename_all = "snake_case")]
+pub enum EventRpcRequest {
+    Emit {
+        source_unit: String,
+        domain: String,
+        event_type: String,
+        epistemic_class: EpistemicClass,
+        correlation_id: Option<String>,
+        payload: serde_json::Value,
+    },
+    Recent {
+        limit: usize,
+    },
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(tag = "status", rename_all = "snake_case")]
+pub enum EventRpcResponse {
+    Emitted { event: EventRecord },
+    Events { events: Vec<EventRecord> },
+    Err { error: String },
+}
+
+/// Helper to perform a single newline-delimited JSON-RPC call over a local socket.
+/// (Uses Unix domain sockets on Linux systemd units in production; 127.0.0.1 TCP for cross-platform dev/tests.)
+pub async fn rpc_call<Req: Serialize, Resp: for<'de> Deserialize<'de>>(
+    addr: &str,
+    req: &Req,
+) -> Result<Resp, SamError> {
+    let stream = TcpStream::connect(addr)
+        .await
+        .map_err(|_| SamError::PolicyUnavailable)?;
+    let (reader, mut writer) = stream.into_split();
+    let line = serde_json::to_string(req)
+        .map_err(|e| SamError::ValidationFailed(e.to_string()))?;
+    writer
+        .write_all(format!("{}\n", line).as_bytes())
+        .await
+        .map_err(|e| SamError::ExecutionFailed(e.to_string()))?;
+    writer
+        .flush()
+        .await
+        .map_err(|e| SamError::ExecutionFailed(e.to_string()))?;
+
+    let mut buf_reader = BufReader::new(reader);
+    let mut resp_line = String::new();
+    buf_reader
+        .read_line(&mut resp_line)
+        .await
+        .map_err(|e| SamError::ExecutionFailed(e.to_string()))?;
+
+    serde_json::from_str(&resp_line).map_err(|e| SamError::ExecutionFailed(e.to_string()))
 }
 
 #[derive(Debug, Error, Clone, PartialEq, Eq, Serialize, Deserialize)]
